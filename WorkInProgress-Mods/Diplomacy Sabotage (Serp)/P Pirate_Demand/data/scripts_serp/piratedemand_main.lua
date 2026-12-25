@@ -65,7 +65,7 @@ if g_LuaScriptBlockers[ModID]==nil then
             -- local EquippedItemCount = g_LTL_Serp.DoForSessionGameObject("[MetaObjects SessionGameObject("..tostring(OID)..") ItemContainer Sockets Count]",true)
             -- if EquippedItemCount > 0 then -- only accept ships with at least one socketed item, does not matter what item
             local EquippedItems = g_LTL_Serp.GetVectorGuidsFromSessionObject("[MetaObjects SessionGameObject("..tostring(OID)..") ItemContainer Sockets Count]",{Guid="number"})
-            if g_LTL_Serp.table_len(EquippedItems) then -- only accept ships with at least one socketed item, does not matter which one
+            if g_LTL_Serp.table_len(EquippedItems) > 0 then -- only accept ships with at least one socketed item, does not matter which one
               local itemsvalue = 0
               for k,item in pairs(EquippedItems) do
                 itemsvalue = itemsvalue + (tonumber(ts.GetItemTradePrice(item["GUID"])) or 0)

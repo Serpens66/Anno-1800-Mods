@@ -762,7 +762,7 @@ local function AreaIDToAreatable(AreaID)
   if type(AreaID)~="table" then
     local AreaIndex = ((AreaID & 0xE000) >> 13)
     local IslandID = ((AreaID & 0x1FC0) >> 6)
-    local SessionID = (AreaID & 0xF)
+    local SessionID = (AreaID & 0x3F) -- 6 bits, IslandID starts at bit 6
     return {AreaIndex=AreaIndex, IslandID=IslandID, SessionID=SessionID}
   end
 end
@@ -808,10 +808,11 @@ local function OIDToOIDtable(OID)
     OID = g_LTL_Serp.to_bint(OID)
     -- local ObjectID = (OID & 0xFFFFFFFF)
     -- local AreaID = ((OID) >> 32)
-    local ObjectID = tonumber((OID >>  0) & 0xFFFFFFFF)
-    local AreaID = tonumber((OID >> 32) & 0xFFFF)
-    local EditorChunkID = tonumber((OID >> 50) & 0xFF)
-    local EditorFlag = tonumber((OID >> 63) & 0xF)
+    -- tonumber alone returns nil for a bint
+    local ObjectID = tonumber(tostring((OID >>  0) & 0xFFFFFFFF))
+    local AreaID = tonumber(tostring((OID >> 32) & 0xFFFF))
+    local EditorChunkID = tonumber(tostring((OID >> 50) & 0xFF))
+    local EditorFlag = tonumber(tostring((OID >> 63) & 0xF))
     local Areatable = g_LTL_Serp.AreaIDToAreatable(AreaID)
     return {ObjectID=ObjectID,AreaID=Areatable,EditorFlag=EditorFlag,EditorChunkID=EditorChunkID} -- named AreaID although its a table, because this is what the game expects as OIDtable format
   end
@@ -875,7 +876,7 @@ end
       -- g_LTL_Serp.modlog("t_FnViaTextEmbed called with: "..tostring(TaskString),ModID)
       local oldname1 = ts.GetAssetData(101507).Text
       local oldname2 = ts.GetAssetData(101508).Text
-      if TaskString~=oldname then -- only the correct Peer (who hit the button)
+      if TaskString~=oldname1 then -- only the correct Peer (who hit the button)
         ts.Participants.GetParticipant(121).Profile.SetCompanyName(oldname1) -- name it back to original
         if string.find(TaskString,"usetextembed") then
           local textembed_result = ts.Participants.GetParticipant(122).Profile.CompanyName
@@ -1261,7 +1262,7 @@ end
      -- only lasts until you select something else
     local function ChangeGUIStateIf(PID,allowedOwner,allowedselectedGUIDs,GUIState)
       if PID==nil or PID == ts.Participants.GetGetCurrentParticipantID() then
-        if (allowedOwner==nil or ts.Selection.Object.GUID.Owner==allowedOwner) and (allowedselectedGUIDs==nil or g_LTL_Serp.table_contains_value(allowedselectedGUIDs,ts.Selection.Object.GUID)) then
+        if (allowedOwner==nil or ts.Selection.Object.Owner==allowedOwner) and (allowedselectedGUIDs==nil or g_LTL_Serp.table_contains_value(allowedselectedGUIDs,ts.Selection.Object.GUID)) then
           ts.Interface.ToggleStateVisibility(GUIState)
         end
       end

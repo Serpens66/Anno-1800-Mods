@@ -267,14 +267,14 @@ if g_LuaScriptBlockers[ModID]==nil then
           if POwner~=nil then -- increase opinion from To_PID towards the Previous Owner of the gifted object
             if not withoutRep then
               local rep = 1 -- default price and eg for schoner ist 5000 , but expesinve ships can be over 1 million
-              if Price > 10000 then -- if you change the numbers here, also change them in GUID 1500005347
-                rep = 2
-              elseif Price > 100000 then
-                rep = 3
+              if Price > 1000000 then -- highest first. if you change the numbers here, also change them in GUID 1500005347
+                rep = 5
               elseif Price > 500000 then
                 rep = 4
-              elseif Price > 1000000 then
-                rep = 5
+              elseif Price > 100000 then
+                rep = 3
+              elseif Price > 10000 then
+                rep = 2
               end
               if POwner==localPID then -- we can only check unlock from local, so with ignoreowner the Owner might always get Rep
                 if ts.Unlock.GetIsUnlocked(g_DiploActions_Serp._OnCooldownGiftunlocks[To_PID]) then
@@ -287,7 +287,7 @@ if g_LuaScriptBlockers[ModID]==nil then
                 if continue=="IsFirst" and g_LTU_Serp~=nil then
                   g_LTL_Serp.start_thread("ChangeRep1ForGiftShip_random_",ModID,g_LTU_Serp.PeersInfo.t_ExecuteFnWithArgsForPeers,"ts.Participants.SetChangeParticipantReputationTo",nil,nil,"Everyone",To_PID,POwner,rep)
                 elseif continue=="AllCoop" or g_LTU_Serp==nil then
-                  g_LTM_Serp.SimpleExecuteForEveryone(PID,"ts.Participants.SetChangeParticipantReputationTo",To_PID,POwner,rep)
+                  g_LTM_Serp.SimpleExecuteForEveryone(localPID,"ts.Participants.SetChangeParticipantReputationTo",To_PID,POwner,rep)
                 end
               end
             end

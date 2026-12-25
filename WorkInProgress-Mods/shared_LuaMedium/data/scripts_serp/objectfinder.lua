@@ -215,6 +215,7 @@ if g_LuaScriptBlockers[ModID]==nil then
     -- Wenns nicht um eigenes in eigener session geht, dann am besten SpawnMaxObjIdHelpers nutzen
     local function GetHighestObIDsLocalPlayerCurrentSessionByProperty(Property)
       local ret = g_ObjectFinderSerp.GetCurrentSessionObjectsFromLocaleByProperty(Property)
+      local ChangedAreas = {} -- remember them for the reset below
       for OID,objinfo in pairs(ret) do
         local OIDtable = g_LTL_Serp.OIDToOIDtable(OID)
         local ObjectID = OIDtable.ObjectID
@@ -229,6 +230,7 @@ if g_LuaScriptBlockers[ModID]==nil then
         if CacheObIDsSessionID[AreaID]==nil then
           CacheObIDsSessionID[AreaID] = {valid=true}
         end
+        ChangedAreas[CacheObIDsSessionID[AreaID]] = true
         if ObjectID~=nil then
           if (CacheObIDsSessionID[AreaID].LowObID==nil or ObjectID < CacheObIDsSessionID[AreaID].LowObID) then  
             CacheObIDsSessionID[AreaID].LowObID = ObjectID
@@ -241,7 +243,7 @@ if g_LuaScriptBlockers[ModID]==nil then
       -- reset HighObID after 10 seconds, because it gets outdated fast
       g_LTL_Serp.start_thread("reset HighObID",ModID,function()
         g_LTL_Serp.waitForTimeDelta(10000)
-        for areaid,info in pairs(CacheObIDsSessionID) do
+        for info,_ in pairs(ChangedAreas) do
           info.HighObID = nil
         end
       end)

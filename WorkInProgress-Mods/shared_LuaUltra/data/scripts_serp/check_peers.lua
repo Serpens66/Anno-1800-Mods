@@ -44,11 +44,12 @@ if g_LuaScriptBlockers[ModID]==nil then
           g_PeersInfo_Serp.NeverActivePeers[i] = true
         end
       end
-      local i = 1
+      local i = 0 -- peerint, starts at 0
       for k,v in g_LTL_Serp.pairsByKeys(g_PeersInfo_Serp.PIDsToShareData) do
         if g_PeersInfo_Serp.NeverActivePeers[i]==true then
           g_PeersInfo_Serp.PIDsToShareData[k] = false -- mark them as not used, so other mods can use them
         end
+        i = i + 1
       end
       g_PeersInfo_Serp.CoopFinished = true
       g_PeersInfo_Serp.FullFinished = true
@@ -71,7 +72,7 @@ if g_LuaScriptBlockers[ModID]==nil then
       end
       
       -- for testing: outcomment this if statement (and else)
-      if ts.GameSetup.GetIsMultiPlayerGame() and not g_LTL_Serp.table_len(g_PeersInfo_Serp.Everactive_Usernames)==1 then
+      if ts.GameSetup.GetIsMultiPlayerGame() and g_LTL_Serp.table_len(g_PeersInfo_Serp.Everactive_Usernames)~=1 then
         
         local PID = g_PeersInfo_Serp.PID -- dont using fn IsCoopTeam_serp here, because we can only use global stuff here and I dont want to make it global. because other mods should use the same fn without needed to wait for lua load of another mod (by using a local version themself)
         
@@ -112,11 +113,12 @@ if g_LuaScriptBlockers[ModID]==nil then
                   g_PeersInfo_Serp.NeverActivePeers[i] = true
                 end
               end
-              local i = 1
+              local i = 0 -- peerint, starts at 0
               for k,v in g_LTL_Serp.pairsByKeys(g_PeersInfo_Serp.PIDsToShareData) do
                 if g_PeersInfo_Serp.NeverActivePeers[i]==true then
                   g_PeersInfo_Serp.PIDsToShareData[k] = false -- mark them as not used, so other mods can use them
                 end
+                i = i + 1
               end
             g_PeersInfo_Serp.FullFinished = true
             g_LTL_Serp.modlog("EveryHumanSingleCoop active, done",ModID)
@@ -150,7 +152,7 @@ if g_LuaScriptBlockers[ModID]==nil then
 
     local function AmIFirstActiveCoopPeer() -- returns true only for the first active peer from the local coop team (starts checking at 0)
       local PID = g_PeersInfo_Serp.PID
-      for peerint,username in pairs(g_PeersInfo_Serp.ActiveCoopPeers) do
+      for peerint,username in g_LTL_Serp.pairsByKeys(g_PeersInfo_Serp.ActiveCoopPeers) do -- sorted, because the order of pairs may differ between peers
         if peerint==g_PeersInfo_Serp.PeerInt then -- if it is me
           return true
         else
@@ -164,7 +166,7 @@ if g_LuaScriptBlockers[ModID]==nil then
     -- this check is eg. needed to get userdata of an object or check Areas, since this only works while local player is in that session.
      -- and in coop we can make the one coop player execute the script that is in the correct session
     local function IsAnyActiveCoopInSession(checksession) 
-      for peerint,username in pairs(g_PeersInfo_Serp.ActiveCoopPeers) do
+      for peerint,username in g_LTL_Serp.pairsByKeys(g_PeersInfo_Serp.ActiveCoopPeers) do -- sorted, because the order of pairs may differ between peers
         if ts.MetaGameManager.GetActiveSessionGUIDOfPeerInt(peerint)==checksession then
           return peerint
         end
@@ -200,8 +202,8 @@ if g_LuaScriptBlockers[ModID]==nil then
             end
           end
         elseif g_PeersInfo_Serp.FullFinished then -- wird vermutlich nie genutzt, denn ohne g_CoopCountResSerp gibts auch kein FullFinished :D
-          for i,PeerInt in ipairs(0,4,8,12,1,5,9,13,2,6,10,14,3,7,11,15) do -- same order like with the g_CoopCountResSerp workaround
-            if g_LTL_Serp.table_contains_value(g_PeersInfo_Serp.ActivePeers,PeerInt) then
+          for i,PeerInt in ipairs({0,4,8,12,1,5,9,13,2,6,10,14,3,7,11,15}) do -- same order like with the g_CoopCountResSerp workaround
+            if g_PeersInfo_Serp.ActivePeers[PeerInt]~=nil then
               return PeerInt==g_PeersInfo_Serp.PeerInt
             end
           end
@@ -213,7 +215,7 @@ if g_LuaScriptBlockers[ModID]==nil then
     end
 
     local function IsAnyActiveInSession(checksession) 
-      for peerint,username in pairs(g_PeersInfo_Serp.ActivePeers) do
+      for peerint,username in g_LTL_Serp.pairsByKeys(g_PeersInfo_Serp.ActivePeers) do -- sorted, because the order of pairs may differ between peers
         if ts.MetaGameManager.GetActiveSessionGUIDOfPeerInt(peerint)==checksession then
           return peerint
         end
@@ -443,13 +445,13 @@ if g_LuaScriptBlockers[ModID]==nil then
           if ForPeers=="Everyone" then
             ShouldIExecute = (SessionGuid==nil or session.getSessionGUID()==SessionGuid)
           elseif ForPeers=="FirstActiveCoopPeer" then -- FirstActiveCoopPeer + Session = finds the first active coop peer who is in that session (not only checking the first active peer, but all of my coop-team)
-            if SessionGUID~=nil then
+            if SessionGuid~=nil then
               ShouldIExecute = g_PeersInfo_Serp.AmIFirstActiveCoopPeerInSession(SessionGuid)
             else
               ShouldIExecute = g_PeersInfo_Serp.AmIFirstActiveCoopPeer()
             end
           elseif ForPeers=="FirstActivePeer" then -- FirstActivePeer + Session = finds the first active peer who is in that session (not only checking the first active peer, but all peers)
-            if SessionGUID~=nil then
+            if SessionGuid~=nil then
               ShouldIExecute = g_PeersInfo_Serp.AmIFirstActivePeerInSession(SessionGuid)
             else
               ShouldIExecute = g_PeersInfo_Serp.AmIFirstActivePeer()
@@ -463,25 +465,25 @@ if g_LuaScriptBlockers[ModID]==nil then
           elseif ForPeers=="Human3" then
             ShouldIExecute = g_PeersInfo_Serp.PID==3 and (SessionGuid==nil or session.getSessionGUID()==SessionGuid)
           elseif ForPeers=="Human0_FirstPeer" then -- Human0_FirstPeer + Session = Finding a peer from Human0 who is in that session, choosing the first one we find
-            if SessionGUID~=nil then
+            if SessionGuid~=nil then
               ShouldIExecute = g_PeersInfo_Serp.PID==0 and g_PeersInfo_Serp.AmIFirstActiveCoopPeerInSession(SessionGuid) -- enough to check CoopPeer here, because its enough to only compare with our own coop-team
             else
               ShouldIExecute = g_PeersInfo_Serp.PID==0 and g_PeersInfo_Serp.AmIFirstActiveCoopPeer() -- enough to check CoopPeer here, because its enough to only compare with our own coop-team
             end
           elseif ForPeers=="Human1_FirstPeer" then
-            if SessionGUID~=nil then
+            if SessionGuid~=nil then
               ShouldIExecute = g_PeersInfo_Serp.PID==1 and g_PeersInfo_Serp.AmIFirstActiveCoopPeerInSession(SessionGuid)
             else
               ShouldIExecute = g_PeersInfo_Serp.PID==1 and g_PeersInfo_Serp.AmIFirstActiveCoopPeer()
             end
           elseif ForPeers=="Human2_FirstPeer" then
-            if SessionGUID~=nil then
+            if SessionGuid~=nil then
               ShouldIExecute = g_PeersInfo_Serp.PID==2 and g_PeersInfo_Serp.AmIFirstActiveCoopPeerInSession(SessionGuid)
             else
               ShouldIExecute = g_PeersInfo_Serp.PID==2 and g_PeersInfo_Serp.AmIFirstActiveCoopPeer()
             end
           elseif ForPeers=="Human3_FirstPeer" then
-            if SessionGUID~=nil then
+            if SessionGuid~=nil then
               ShouldIExecute = g_PeersInfo_Serp.PID==3 and g_PeersInfo_Serp.AmIFirstActiveCoopPeerInSession(SessionGuid)
             else
               ShouldIExecute = g_PeersInfo_Serp.PID==3 and g_PeersInfo_Serp.AmIFirstActiveCoopPeer()

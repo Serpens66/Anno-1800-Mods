@@ -103,7 +103,7 @@ if g_LuaScriptBlockers[ModID]==nil then
         
         local status,err = xpcall(g_LimitedPrefered_Serp._UpdateTrades,g_LTL_Serp.log_error,PID,true)
         if status==false then
-          g_LTL_Serp.modlog("ERROR in _OnProfitMade while calling _UpdateTrades: "..tostring(err),_ModID)
+          g_LTL_Serp.modlog("ERROR in _OnProfitMade while calling _UpdateTrades: "..tostring(err),ModID)
           error(err)
         end
 
@@ -146,7 +146,7 @@ if g_LuaScriptBlockers[ModID]==nil then
                 if g_CoopCountResSerp~=nil and g_CoopCountResSerp.Finished==true then
                   gain = gain / math.max(1,g_CoopCountResSerp.LocalCount)
                 end
-                gain = math.tointeger(gain)
+                gain = g_LTL_Serp.myround(gain) -- math.tointeger returns nil if there are decimals
                 ts.Economy.MetaStorage.AddAmount(1010017, gain)
                 g_LimitedPrefered_Serp.HumanTrades[PID].ExtraProfit = g_LimitedPrefered_Serp.HumanTrades[PID].ExtraProfit + gain
                 -- g_LimitedPrefered_Serp._UpdateName(PID,TraderEnum)

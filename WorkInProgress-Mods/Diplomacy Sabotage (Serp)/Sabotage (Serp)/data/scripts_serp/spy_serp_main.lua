@@ -66,7 +66,7 @@ if g_LuaScriptBlockers[ModID]==nil then
                 i = i + 1
                 ShareOwnerName = ts.Area.CurrentSelectedArea.GetOwnerProfile(i)
               end
-              if not bought and prefer=="islandowner" then -- if no share from islandowner is left then any other
+              if sharetobuy==false and prefer=="islandowner" then -- if no share from islandowner is left then any other
                 i = 0
                 ShareOwnerName = ts.Area.CurrentSelectedArea.GetOwnerProfile(i)
                 while ShareOwnerName~="" and sharetobuy==false do

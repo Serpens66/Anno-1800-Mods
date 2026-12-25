@@ -39,6 +39,7 @@ if g_LuaScriptBlockers[ModID]==nil then
           end
           ts.Economy.MetaStorage.AddAmount(1500004521, 1) -- add 1
           g_LTL_Serp.waitForTimeDelta(2000) -- 100 is too short, 1000 enough for local, but use 2000 to be sure its also synced to all other players
+          g_CoopCountResSerp.TotalCount = 0 -- otherwise every new count is added to the previous one
           for PID=0,3,1 do -- looping through all 4 Human PIDs
             local newamount = ts.Participants.GetParticipant(PID).ProfileCounter.Stats.GetCounter(0,6,1500004521,3)
             g_CoopCountResSerp.CountPerPID[PID] = newamount - oldamounts[PID]
@@ -135,7 +136,7 @@ if g_LuaScriptBlockers[ModID]==nil then
       end
       if g_OnGameLeave_serp[ModID]==nil then
         g_OnGameLeave_serp[ModID] = function()
-          g_SaveLuaStuff_Serp = nil -- stop everything (might crash some currently running functions, but I think its ok)
+          g_CoopCountResSerp = nil -- stop everything (might crash some currently running functions, but I think its ok)
         end
       end
     end,ModID.." g_OnGameLeave_serp")

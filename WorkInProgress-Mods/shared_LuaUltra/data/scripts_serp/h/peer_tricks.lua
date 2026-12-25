@@ -33,6 +33,8 @@ if g_LuaScriptBlockers[ModID]==nil then
     g_LTL_Serp.modlog("peer_tricks.lua registered",ModID)
     
     
+    local DoWeNeedHelpSession -- defined below, but already used in t_Unload_EmptySession
+    
     local function t_Unload_EmptySession(GoToSession)
       g_LTL_Serp.modlog("t_Unload_EmptySession: Checking if we still need it...",ModID)
       while g_ObjectFinderSerp==nil or g_PeersInfo_Serp.CoopFinished~=true do
@@ -72,7 +74,7 @@ if g_LuaScriptBlockers[ModID]==nil then
       g_LTL_Serp.modlog("t_Unload_EmptySession: Function finisehd",ModID)
     end
     
-    local function DoWeNeedHelpSession()
+    function DoWeNeedHelpSession() -- fills the local variable from above
       local LoadedSessions = g_ObjectFinderSerp.GetLoadedSessions()
       local WeNeedHelpSession = false
       local PreviousSessions = {} -- remember the current session from all peers. So we can notice: only the ones who switched session are active
@@ -320,11 +322,12 @@ if g_LuaScriptBlockers[ModID]==nil then
           g_PeersInfo_Serp.NeverActivePeers[i] = true
         end
       end
-      local i = 1
+      local i = 0 -- peerint, starts at 0
       for k,v in g_LTL_Serp.pairsByKeys(g_PeersInfo_Serp.PIDsToShareData) do
         if g_PeersInfo_Serp.NeverActivePeers[i]==true then
           g_PeersInfo_Serp.PIDsToShareData[k] = false -- mark them as not used, so other mods can use them
         end
+        i = i + 1
       end
       g_PeersInfo_Serp.CoopFinished = true
       g_PeersInfo_Serp.FullFinished = true

@@ -29,7 +29,10 @@ if g_LuaScriptBlockers[ModID]==nil then
         while g_LTM_Serp==nil or g_PeersInfo_Serp==nil or g_PeersInfo_Serp.CoopFinished~=true do
           coroutine.yield()
         end
-        local Cache = sModID and g_LTM_Serp.Shared_Cache[sModID] or g_LTM_Serp.Shared_Cache
+        local Cache = g_LTM_Serp.Shared_Cache
+        if sModID then
+          Cache = Cache[sModID] or {} -- never fall back to the whole cache, it would end up below sModID
+        end
         g_PeersInfo_Serp.t_ExecuteFnWithArgsForPeers("g_SaveLuaStuff_Serp._ExecutingSyncSharedCache",3000,waitforfinish,"Everyone",sModID,Cache,skip_equalcheck) -- waits for it to finish
       end
     end
@@ -37,10 +40,17 @@ if g_LuaScriptBlockers[ModID]==nil then
     -- internal use
     local function _ExecutingSyncSharedCache(sModID,OtherCache,skip_equalcheck)
       if OtherCache~=nil and type(OtherCache)=="table" then
-        local Cache = sModID and g_LTM_Serp.Shared_Cache[sModID] or g_LTM_Serp.Shared_Cache
+        local Cache = g_LTM_Serp.Shared_Cache
+        if sModID then
+          Cache = Cache[sModID] or {}
+        end
         local Merged = g_LTL_Serp.MergeMapsDeep(Cache,OtherCache)
         if skip_equalcheck or not g_LTL_Serp.tables_equal(Cache,Merged) then
-          Cache = Merged
+          if sModID then -- write it back, Merged is a new table
+            g_LTM_Serp.Shared_Cache[sModID] = Merged
+          else
+            g_LTM_Serp.Shared_Cache = Merged
+          end
         end
       end
     end
