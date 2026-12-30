@@ -65,8 +65,15 @@ if g_LuaScriptBlockers[ModID]==nil then
         usernames[peerint] = ts.Online.GetUsername(peerint)
         peerint = peerint + 1
       end
+      -- AI players take a place in the lobby too, GetUsername returns their name for it. They are no peers
+      local ainames = {}
+      for key,participant in pairs(g_LTL_Serp.PIDs) do
+        if string.sub(key,1,10)=="Second_ai_" then
+          ainames[ts.GetAssetData(participant.GUID).Text] = true
+        end
+      end
       for peerint,username in pairs(usernames) do
-        if username~="" then -- then this peer at least was and maybe still is active.
+        if username~="" and not ainames[username] then -- then this peer at least was and maybe still is active.
           g_PeersInfo_Serp.Everactive_Usernames[peerint] = username
         end
       end
