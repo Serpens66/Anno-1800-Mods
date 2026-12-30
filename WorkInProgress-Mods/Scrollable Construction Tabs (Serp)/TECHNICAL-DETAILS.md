@@ -2,9 +2,9 @@
 
 How this mod was made, for modders and AI agents who want to understand it, rebuild it or change another part of the Anno 1800 interface the same way.
 
-The mod consists of two interface files. It contains no XML ModOps, no Lua and no DLL. [source/build.py](source/build.py) creates both files from the originals of the installed game, so every change can be read there.
+The mod consists of four interface files. It contains no XML ModOps, no Lua and no DLL. [source/build.py](source/build.py) creates them from the originals of the installed game, so every change can be read there.
 
-State: version 1.0, made on 2026-12-30 with the Ubisoft version of the game (data archives up to `data31.rda`) and anno-toolbox v0.7.0.
+State: version 1.1, **not yet tested in the game** (see [Tested](#tested)). Made on 2026-12-30 with the Ubisoft version of the game (data archives up to `data31.rda`) and anno-toolbox v0.7.0.
 
 ## Background
 
@@ -55,49 +55,80 @@ The toolbox does not tell you which file or value to change. That came from read
 | Compare such numbers with `Greater` | `e71088d6-4c0f-4b83-a7b8-57c2b1f1bab9` |
 | React to a changed value | `04d87e31-5c27-4e09-9e02-5cfd61c80d3e` |
 | Arrow button | `867c89f9-79d5-4175-993c-0842408ab613`, the page button of the building list |
+| Calculate with `TotalItemCount` | `0313f142...`, `171b525f...` |
+| Remember a value of a list item when the mouse enters it | `c5978466...` |
+| Label that sets the width of its background | `22cdd397-9e0a-49ca-b080-82a4b076adf8`, a map button that shows its name |
+| Background of a normal tooltip | `79be2802-8917-4c8c-96b2-ab475aa12ca4` |
 
 ## Changes
 
-### Construction menu, `eff2372a...` (replaces the original)
+Four files. Only the construction menu replaces an original, the other three are new. The tab list `24b50131...` is also used by the console menu `cdc84a6c...`, so the mod copies it instead of replacing it.
 
-- `VisibleItemCount` of `ConstrBarTabList`: 100 to 7.
-- Horizontal scale of the list: multiplied by 0.93. Only 913 units are free between the toggle buttons at the edges, and the arrows need room too.
-- Two new widgets, `ConstrTabScrollLeft` and `ConstrTabScrollRight`, copied from the page buttons in the same file.
-- Six helper values, one event and 11 bindings.
+| File | Copy of | Purpose |
+| --- | --- | --- |
+| `eff2372a-9b6d-44c8-8b18-fb143d7f338f` | replaces the original | construction menu: other list, arrows, tooltip |
+| `16a4207d-67fe-577c-9f35-f19c8341ed54` | `24b50131...` | tab list: width of closed tabs, reports the hovered tab |
+| `c956c944-2e41-595d-a8e0-63d5b001c424` | `b5724195...` | one tab with variable width |
+| `e43adeb6-1ff5-5f83-8832-3ec135af72c3` | `867c89f9...` | arrow |
 
-The 130 original bindings stay unchanged. The new ones do this, with the helper names from the script (`TabScroll_` omitted):
+### Width of the tabs
 
-    Previous = FirstVisibleIndex - 1
-    Next     = FirstVisibleIndex + 1
-    Last     = FirstVisibleIndex + 7
+The open tab keeps the original 128 units. In the list file:
+
+    ClosedWidth = Floor(Clamp((905 - 128) / Max(TotalItemCount - 1, 1), 48, 128))
+
+905 is the free width between the toggle buttons (913) minus 8, because the picture of the open tab is 136 wide. 48 is the 32 wide icon with a little space.
+
+| Tabs | 1 to 7 | 8 | 10 | 12 | 14 | 17 | 18 and more |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Closed tab | 128 | 111 | 86 | 70 | 59 | 48 | 48, 16 tabs visible |
+
+The list hands the width to every tab. The tab picks 128 or `ClosedWidth` by `IsSelected` and sets the size of its background, hover, click and mask surfaces. These four start at the left edge, so nothing has to move except the icon, which stays in the middle. The name needs no change: the original already hides it on closed tabs.
+
+`RepositionOnItemSizeChange` of the list is switched on, because the tabs now change their size.
+
+### Scrolling
+
+    Needed           = TotalItemCount > 17
+    VisibleItemCount = 16 if Needed, otherwise 17
+    Previous, Next   = FirstVisibleIndex - 1, FirstVisibleIndex + 1
+    Last             = FirstVisibleIndex + VisibleItemCount
 
     left arrow released:   FirstVisibleIndex = Previous
     right arrow released:  FirstVisibleIndex = Next
-
-    TotalItemCount changed: raise event Reset
-    Reset:                  FirstVisibleIndex = 0
+    TotalItemCount changed: FirstVisibleIndex = 0
 
     left arrow visible  = FirstVisibleIndex > 0
     right arrow visible = TotalItemCount > Last
 
-    each arrow released: play its click sound (2 bindings)
-
 The game fills `TotalItemCount` itself, so the mod works with any number of tabs. The mouse wheel works without a binding of its own, the list handles it.
 
-Property ids used (hexadecimal):
+### Tooltip
+
+One tooltip for the whole bar, not one per tab. Inside a tab it would count towards the tab's width. It uses the background of the normal tooltips (`d4bf17d8-550f-4763-ac71-835dbb61abc7`) and the text style and colour of their headings. The game's own tooltip system was not used, because it needs an info tip asset for every tab. This one shows the name each tab already has, also for tabs of other mods.
+
+- When the mouse enters a tab, the list remembers its name, place and width and whether it is closed. The tooltip is centred above that place. The open tab gets none.
+- The next tab may report "enter" before the previous one reports "leave". Only the tab whose place is remembered may hide the tooltip.
+- It is also hidden after a click, when another tab opens, when the bar scrolls and when the number of tabs changes.
+
+### Arrow
+
+A copy of the page button at half height. Its bindings to the data object of the building list are removed, because the tab list has no such object. The icon is moved to fit the lower height.
+
+### Property ids used (hexadecimal)
 
 | Id | Meaning |
 | --- | --- |
-| `344F4426` | `FirstVisibleIndex` of a list |
-| `3E50D33B` | `TotalItemCount` of a list |
-| `374A4E11` | `VisibleItemCount` of a list |
-| `302142A6` | `OnRelease` of a button |
+| `344F4426`, `3E50D33B`, `374A4E11` | `FirstVisibleIndex`, `TotalItemCount`, `VisibleItemCount` of a list |
+| `3100F6C3` | `RepositionOnItemSizeChange` of a list |
+| `302142A6`, `37FBD979`, `3F62520F` | `OnRelease`, `OnMouseEnter`, `OnMouseLeave` of a button |
+| `3D453EE4` / `2E7B2E06`, `28A70DA7` | data object of a tab / `IsSelected`, `Name` |
+| `13910E9A`, `19E67819` | `TotalWidth`, `TotalHeight` of the tooltip background |
 | `7D1C6CC6` | `Play` of a sound component |
-| `80000007` | visibility of a widget |
+| `80000001`, `80000002`, `80000004` | position, pivot, size of a widget |
+| `80000007`, `80000008` | visibility, text |
 
-### Arrow, `e43adeb6-1ff5-5f83-8832-3ec135af72c3` (new file)
-
-A copy of the page button `867c89f9...` at half height. Its bindings to the data object of the building list are removed, because the tab list has no such object. The icon is moved to fit the lower height.
+A bound size is the final size. The scale stored in the file does not multiply it again: `19841138...` binds a 16 wide image with scale 26.25 to a width of 420.
 
 ## Pitfalls
 
@@ -113,13 +144,22 @@ You need Python 3.12 or newer, a clone of anno-toolbox and the installed game. T
 
     python -B source/build.py "<anno-toolbox folder>" "<Anno 1800 folder>" "<output mod folder>"
 
-Without the last argument the script overwrites the two files of this mod. It does not touch `modinfo.json`, `changelog.txt` or the banner.
+Without the last argument the script overwrites the four files of this mod. It does not touch `modinfo.json`, `changelog.txt` or the banner.
 
 With the version named above the result is byte-identical to the files in this folder. The new identifiers are derived from fixed names, so they stay the same on every run.
 
 After a game update, run it again: the replaced file is based on the original and would otherwise bring back the old state. If the update changed the menu, the script may stop with an error or need changes. Test the result in the game either way.
 
 ## Tested
+
+Version 1.1 was only checked offline: all files can be read and saved again without a difference, no new broken references, and a recalculation of the bindings with 1 to 25 tabs. The game still has to show that
+
+- the closed tabs really are narrower and only react inside their own surface,
+- opening another tab moves the others without gaps or overlaps,
+- the tooltip appears above the right tab, in front of everything else, and always disappears again,
+- arrows and mouse wheel work with 18 and more tabs.
+
+Version 1.0 was tested in the game:
 
 - Single player on Ubisoft with 4 to 13 tabs in the regions Old World, Cape Trelawney, New World, Arctic and Enbesa.
 - Window sizes from 1280 x 720 to 3840 x 2100, including 16:10 and 21:9.
