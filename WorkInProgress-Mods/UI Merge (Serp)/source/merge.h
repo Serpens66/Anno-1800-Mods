@@ -1,5 +1,5 @@
 #pragma once
-// Merge rules, a port of ModDrafts/UiMerge/out/uimerge.py. Both must give the same bytes.
+// Merge rules, a port of Native/ModDrafts/UiMerge/tools/uimerge.py. Both must give the same bytes.
 #include "phx.h"
 #include <iterator>
 #include <set>
