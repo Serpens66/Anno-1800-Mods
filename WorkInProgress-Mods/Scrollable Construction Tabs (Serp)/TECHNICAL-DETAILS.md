@@ -4,7 +4,7 @@ How this mod was made, for modders and AI agents who want to understand it, rebu
 
 The mod consists of four interface files. It contains no XML ModOps, no Lua and no DLL. [source/build.py](source/build.py) creates them from the originals of the installed game, so every change can be read there.
 
-State: version 1.1, **not yet tested in the game** (see [Tested](#tested)). Made on 2026-12-30 with the Ubisoft version of the game (data archives up to `data31.rda`) and anno-toolbox v0.7.0.
+State: version 1.1, tested in single player (see [Tested](#tested)). Made on 2026-12-30 and 2026-12-31 with the Ubisoft version of the game (data archives up to `data31.rda`) and anno-toolbox v0.7.0.
 
 ## Background
 
@@ -57,6 +57,8 @@ The toolbox does not tell you which file or value to change. That came from read
 | Arrow button | `867c89f9-79d5-4175-993c-0842408ab613`, the page button of the building list |
 | Calculate with `TotalItemCount` | `0313f142...`, `171b525f...` |
 | Remember a value of a list item when the mouse enters it | `c5978466...` |
+| Set the size of a widget whose size is forced | `7bacadc0-fa64-44f5-9d28-93152c4a3d0a` |
+| Scale a nested template in one direction | `318b9d42...`, `9c6721fd...` |
 | Label that sets the width of its background | `22cdd397-9e0a-49ca-b080-82a4b076adf8`, a map button that shows its name |
 | Background of a normal tooltip | `79be2802-8917-4c8c-96b2-ab475aa12ca4` |
 
@@ -83,7 +85,12 @@ The open tab keeps the original 128 units. In the list file:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Closed tab | 128 | 111 | 86 | 70 | 59 | 48 | 48, 16 tabs visible |
 
-The list hands the width to every tab. The tab picks 128 or `ClosedWidth` by `IsSelected` and sets the size of its background, hover, click and mask surfaces. These four start at the left edge, so nothing has to move except the icon, which stays in the middle. The name needs no change: the original already hides it on closed tabs.
+The list hands the width to every tab. The tab picks 128 or `ClosedWidth` by `IsSelected` and binds it to its own size:
+
+    TabWidth           -> own Size.x
+    128 / TabWidth     -> Scale.x of the icon and name
+
+The size of the tab decides both its place in the list and its click area. Setting it squeezes everything inside the tab. That is right for background, highlight and mask, so they need no bindings. Only icon and name are stretched back. The original already hides the name on closed tabs.
 
 `RepositionOnItemSizeChange` of the list is switched on, because the tabs now change their size.
 
@@ -105,9 +112,11 @@ The game fills `TotalItemCount` itself, so the mod works with any number of tabs
 
 ### Tooltip
 
-One tooltip for the whole bar, not one per tab. Inside a tab it would count towards the tab's width. It uses the background of the normal tooltips (`d4bf17d8-550f-4763-ac71-835dbb61abc7`) and the text style and colour of their headings. The game's own tooltip system was not used, because it needs an info tip asset for every tab. This one shows the name each tab already has, also for tabs of other mods.
+One tooltip for the whole bar, not one per tab. Inside a tab it would count towards the tab's width. It uses the background of the normal tooltips (`d4bf17d8-550f-4763-ac71-835dbb61abc7`) and the text style and colour of their headings. It shows the name each tab already has, also for tabs of other mods.
 
-- When the mouse enters a tab, the list remembers its name, place and width and whether it is closed. The tooltip is centred above that place. The open tab gets none.
+The original already shows that name in a tooltip of its own, beside the mouse pointer and also for the open tab. Both at once overlap, so the copy of the tab drops the binding to its info tip component. The tooltip of this mod has a fixed place above the tab instead. If a mod assigns its own info tip to a category, that text is not shown either.
+
+- When the mouse enters a tab, the list remembers its name, place and width. The tooltip is centred above that place. The open tab gets one too, as in the original.
 - The next tab may report "enter" before the previous one reports "leave". Only the tab whose place is remembered may hide the tooltip.
 - It is also hidden after a click, when another tab opens, when the bar scrolls and when the number of tabs changes.
 
@@ -126,7 +135,8 @@ A copy of the page button at half height. Its bindings to the data object of the
 | `13910E9A`, `19E67819` | `TotalWidth`, `TotalHeight` of the tooltip background |
 | `7D1C6CC6` | `Play` of a sound component |
 | `80000001`, `80000002`, `80000004` | position, pivot, size of a widget |
-| `80000007`, `80000008` | visibility, text |
+| `80000007`, `80000008`, `80000035` | visibility, text, scale |
+| `7ED3E940` | info tip component of a tab |
 
 A bound size is the final size. The scale stored in the file does not multiply it again: `19841138...` binds a 16 wide image with scale 26.25 to a width of 420.
 
@@ -135,6 +145,8 @@ A bound size is the final size. The scale stored in the file does not multiply i
 - **New identifiers for copies.** A copied file contains identifiers for the file and for its inner objects. All of them must be replaced, not just the file name. The game shares them between all files and waits forever during loading if two files carry the same one. The first version of this mod hung at startup for that reason. `build.py` checks this.
 - **Reset the list.** `FirstVisibleIndex` keeps its value when the player opens another view. With fewer tabs there the bar stayed empty, hence the reset.
 - **Use the layout of the file.** Object types exist in several layout versions. New objects should use the version the file already uses. For a type the file does not contain, `build.py` takes the version from an original file that does.
+- **A list measures hidden parts too.** The tab file forces its size to 128 x 38 (`ForceReferenceSize`). Making only the pictures narrower left all tabs 128 apart. Switching the field off made the list measure the contents, including invisible ones such as the 136 wide picture of the open tab. Binding the size of the file itself while the field stays on works.
+- **The game hides empty categories.** A tab only appears while at least one building of its category is unlocked. Buildings with `IgnoreUnlockStateForCategoryVisibility` do not count. A new game therefore shows fewer tabs than the assets list. Test tabs need a building that is never locked, such as a street.
 - **Clean up copied widgets.** The page buttons carry a tutorial marker and an effect. Both were removed from the arrows.
 - **Offline checks are not enough.** The checks of the toolbox pass for files that look wrong or hang the game. Test every change in the game.
 
@@ -152,12 +164,16 @@ After a game update, run it again: the replaced file is based on the original an
 
 ## Tested
 
-Version 1.1 was only checked offline: all files can be read and saved again without a difference, no new broken references, and a recalculation of the bindings with 1 to 25 tabs. The game still has to show that
+Version 1.1 was tested in the game on 2026-12-31, single player, Ubisoft version, with a test mod that adds tabs:
 
-- the closed tabs really are narrower and only react inside their own surface,
-- opening another tab moves the others without gaps or overlaps,
-- the tooltip appears above the right tab, in front of everything else, and always disappears again,
-- arrows and mouse wheel work with 18 and more tabs.
+- 2 and 7 tabs (original content), 8 in the New World, 9 in the Arctic, 13 and 16 in Enbesa, 20 and more in the Old World and Cape Trelawney.
+- Both sort modes, by population tier and by building type, in a new and in a late game.
+- Closed tabs stand edge to edge. Right beside a border, only the tab under the mouse is highlighted and named. Opening another tab moves the rest without a gap or an overlap.
+- The tooltip appears centred above the tab and in front of the building icons. It disappears when leaving the tab, clicking, scrolling and opening the pause menu.
+- With 20 tabs the arrows and the mouse wheel work, also when the open tab is scrolled out of view.
+- The game log contained no interface errors.
+
+Not tested with 1.1: other window sizes, changing tabs by keyboard, multiplayer, UI Merge in the game.
 
 Version 1.0 was tested in the game:
 
@@ -165,7 +181,7 @@ Version 1.0 was tested in the game:
 - Window sizes from 1280 x 720 to 3840 x 2100, including 16:10 and 21:9.
 - Two short multiplayer games on two computers with identical mods. Scrolling worked on both, without a desync.
 
-Not tested: Steam, exclusive full screen, long multiplayer games, and other published mods that add tabs. The console interface uses another file (`cdc84a6c-eec4-4df7-a722-5f689be479e8`) and is not changed.
+Not tested with any version: Steam, exclusive full screen, long multiplayer games, and other published mods that add tabs. The console interface uses another file (`cdc84a6c-eec4-4df7-a722-5f689be479e8`) and is not changed.
 
 ## Doing the same for another part of the interface
 

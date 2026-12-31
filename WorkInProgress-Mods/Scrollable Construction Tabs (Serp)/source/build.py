@@ -48,11 +48,13 @@ FIRST, TOTAL, COUNT, REPOSITION = 0x344F4426, 0x3E50D33B, 0x374A4E11, 0x3100F6C3
 # Button events, sound trigger, data object of a button and two of its values
 ON_RELEASE, ON_ENTER, ON_LEAVE, PLAY = 0x302142A6, 0x37FBD979, 0x3F62520F, 0x7D1C6CC6
 DATA_OBJECT, IS_SELECTED, NAME = 0x3D453EE4, 0x2E7B2E06, 0x28A70DA7
+INFOTIP = 0x7ED3E940                               # tooltip component of the tab
 # Built-in properties of every widget, and the event "added to the scene"
-POS, PIVOT, SIZE, VIS, TEXT, ADDED = 0x80000001, 0x80000002, 0x80000004, 0x80000007, 0x80000008, 0x8000003C
+POS, PIVOT, SIZE, VIS, TEXT = 0x80000001, 0x80000002, 0x80000004, 0x80000007, 0x80000008
+SCALE, ADDED = 0x80000035, 0x8000003C
 # Converters. Their names are in the schema
 ADD, SUB, DIVIDE, MAX, CLAMP, FLOOR = '97f3862c', 'd251ac32', 'b52f3dd9', '4815136f', '76af01ea', '55bed03f'
-GREATER, EQUAL, INVERT, ASSIGN = '14cebcc9', '9bd3b2dc', '111e8241', 'c346a1bd'
+GREATER, EQUAL, ASSIGN = '14cebcc9', '9bd3b2dc', 'c346a1bd'
 EVENT_ASSIGN, TO_FALSE, IF_TRUE, IF_FALSE = 'a3de9f56', '130e634e', '0b2ef3a9', 'e6623aa6'
 # Value type codes with the matching property type
 BOOL, U32, FLOAT, STRING, EVENT = (0x100, 0), (0x800, 2), (0x1000, 3), (0x1700, 4), (None, 9)
@@ -114,7 +116,7 @@ class Editor(B.CEditor):
         return at(None, self.uid(name))
 
     def const(self, value, kind=FLOAT):
-        name = f'Tabs_Const_{"i" if kind is U32 else ""}{value:g}'
+        name = f'Tabs_Const_{"i" if kind is U32 else "b" if kind is BOOL else ""}{value:g}'
         if not any(pe.object_name(p) == name for p in B.custom_properties(self.m_root)): self.prop(name, kind, value, CONSTANT)
         return at(None, self.uid(name))
 
@@ -145,20 +147,18 @@ tab, old = copy_of(TAB, NEW_TAB); files.append((NEW_TAB, tab, TAB, old))
 root = tab.m_root; ed = Editor(tab, NEW_TAB); selected = at(None, DATA_OBJECT, IS_SELECTED)
 closed_width = ed.prop('ClosedWidth', FLOAT, OPEN, INPUT)
 width = ed.prop('TabWidth', FLOAT, OPEN, OUTPUT)
-not_selected = ed.prop('NotSelected', BOOL, True, OUTPUT)
 ed.prop('IsHoverOwner', BOOL, False, INPUT)
-half, icon_x = ed.prop('HalfWidth', FLOAT, OPEN / 2), ed.prop('IconX', FLOAT, 63.0)
+unscaled = ed.prop('ContentScale', FLOAT, 1.0)
 ed.add([ed.const(OPEN), selected], [width], IF_TRUE)
 ed.add([closed_width, selected], [width], IF_FALSE)
-ed.add([selected], [not_selected], INVERT)
-ed.add([width, ed.const(2.0)], [half], DIVIDE)
-ed.add([half, ed.const(1.0)], [icon_x], SUB)
-ed.add([icon_x], [at(inst(widget(root, 'ConstructionBar_IconText')), POS, field=X)])
-normal = widget(root, 'btn_constr_tab_normal.png')
-# Fixed at the left edge, so that only its size has to change. The other surfaces already start there.
-vec(normal, 'Position', lambda x, y, z: (0.0, y, z)); vec(normal, 'PivotPoint', lambda x, y, z: (0.0, y, z))
-for o in (normal, *(widget(root, n) for n in ('Hover', 'Click', 'btn_overlay_mask.png'))):
-    ed.add([width], [at(inst(o), SIZE, field=X)])
+# The original forces every tab to 128 x 38 (ForceReferenceSize). Keep that and set the width, as 7bacadc0 does.
+# Letting the list measure the tab does not work: hidden parts count as well, for example the picture of the open tab.
+ed.add([width], [at(None, SIZE, field=X)])
+# A set size squeezes everything inside. Right for the background and the click area, icon and name are stretched back.
+ed.add([ed.const(OPEN), width], [unscaled], DIVIDE)
+ed.add([unscaled], [at(inst(widget(root, 'ConstructionBar_IconText')), SCALE, field=X)])
+# The game shows the name of a tab beside the mouse pointer. The tooltip of the bar replaces that one.
+for b in [b for b in B.read(root).bindings if any(e.ids[:1] == [INFOTIP] for e in b.targets)]: ed.remove(b.node)
 
 # 3. List: works out the width of the closed tabs and reports the hovered tab.
 tabs_file, old = copy_of(LIST, NEW_LIST); files.append((NEW_LIST, tabs_file, LIST, old))
@@ -181,7 +181,7 @@ hovering, hover_end = ed.prop('IsHovering', BOOL, False, OUTPUT), ed.prop('Hover
 ed.add([each(DATA_OBJECT, NAME), each(ON_ENTER)], [hover_name], EVENT_ASSIGN)
 ed.add([each(POS, field=X), each(ON_ENTER)], [hover_x], EVENT_ASSIGN)
 ed.add([each(tab_id('TabWidth')), each(ON_ENTER)], [hover_width], EVENT_ASSIGN)
-ed.add([each(tab_id('NotSelected')), each(ON_ENTER)], [hovering], EVENT_ASSIGN)   # the open tab already shows its name
+ed.add([ed.const(True, BOOL), each(ON_ENTER)], [hovering], EVENT_ASSIGN)
 ed.add([hover_width, ed.const(2.0)], [hover_half], DIVIDE)
 ed.add([hover_x, hover_half], [hover_center], ADD)
 # The next tab may report "enter" before this one reports "leave". Only the tab that was entered last may end it.
