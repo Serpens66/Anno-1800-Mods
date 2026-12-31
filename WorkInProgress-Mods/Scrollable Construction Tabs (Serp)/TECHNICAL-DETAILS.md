@@ -4,7 +4,7 @@ How this mod was made, for modders and AI agents who want to understand it, rebu
 
 The mod consists of four interface files. It contains no XML ModOps, no Lua and no DLL. [source/build.py](source/build.py) creates them from the originals of the installed game, so every change can be read there.
 
-State: version 1.1, tested in single player (see [Tested](#tested)). Made on 2026-12-30 and 2026-12-31 with the Ubisoft version of the game (data archives up to `data31.rda`) and anno-toolbox v0.7.0.
+State: version 1.1, tested in single player and briefly in multiplayer (see [Tested](#tested)). Made on 2026-12-30 and 2026-12-31 with the Ubisoft version of the game (data archives up to `data31.rda`) and anno-toolbox v0.7.0.
 
 ## Background
 
@@ -173,7 +173,12 @@ Version 1.1 was tested in the game on 2026-12-31, single player, Ubisoft version
 - With 20 tabs the arrows and the mouse wheel work, also when the open tab is scrolled out of view.
 - The game log contained no interface errors.
 
-Not tested with 1.1: other window sizes, changing tabs by keyboard, multiplayer, UI Merge in the game.
+Further tests of 1.1 on the same day:
+
+- Window sizes 1024x768, 1280x720, 1366x768, 1680x1050, 1920x1080, 2560x1080, 2560x1440, 3440x1440 and 3840x2052 with more than 17 tabs: same layout everywhere, tooltip, click and arrows work. Menus with 4, 6, 8 and 13 tabs at three sizes each, from 1024x768 up to at least 3440x1440.
+- Keyboard: the game has no shortcut for changing the tab. Closing and opening the menu with B, starting a road with S and cancelling it with Escape leave no stray tooltip.
+- With UI Merge 0.2.1 and two other test mods that change the same file: all changes arrive in the merged file, and the reported conflict is won by the mod loaded last. A mod that moves only the tab list does not move the tooltip with it.
+- Multiplayer, two computers with the same mods, separate teams, a new game of a few minutes: scrolling, both sort modes and building work on both, equal checksums at the start, no desync. The tooltip was checked on the host only.
 
 Version 1.0 was tested in the game:
 
